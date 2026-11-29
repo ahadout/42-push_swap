@@ -1,6 +1,7 @@
 #ifndef PUSH_SWAP
 # define PUSH_SWAP
 # include <stdlib.h>
+# include <unistd.h>
 
 
 typedef struct s_stack{

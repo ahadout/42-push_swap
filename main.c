@@ -170,16 +170,16 @@ int ft_strcmp(char *s1, char *s2)
 int validate_flag(char *str)
 {
 	if (ft_strcmp(str, "--simple") == 0)
-		return 0;
+		return (0);
 	else if (ft_strcmp(str, "--medium") == 0)
-		return 0;
+		return (0);
 	else if (ft_strcmp(str, "--complex") == 0)
-		return 0;
+		return (0);
 	else if (ft_strcmp(str, "--adaptive") == 0)
-		return 0;
+		return (0);
 	else if (ft_strcmp(str, "--bench") == 0)
-		return 0;
-	return -1;
+		return (0);
+	return (-1);
 }
 
 int inputs_checker(char **inputs_list)
@@ -194,11 +194,11 @@ int inputs_checker(char **inputs_list)
 		if (!ft_isflag(inputs_list[i]))
 		{
 			if (validate_num(inputs_list[i]) < 0)
-				return -1;
+				return (-1);
 			else
 				count++;
 		} else if (validate_flag(inputs_list[i]) < 0) {
-			return -1;
+			return (-1);
 		}
 		i++;
 	}
@@ -230,7 +230,7 @@ long ft_atoi(char *str)
 	}
 	if (str[i] == '\0')
 	{
-		printf("Error\n");
+		write(2, "Error\n", 6);
 		exit(1);
 	}
 	while (str[i] && ft_isdigit(str[i]))
@@ -279,7 +279,7 @@ void push_number(char **new_list, int new_ac, t_ps *ps)
 			if (overflow(result) < 0)
 			{
 					free_stack(ps);
-					printf("Error\n");
+					write(2, "Error\n", 6);
 					exit(1);
 			}
 			stack_push((int)result, &ps->a);
@@ -291,13 +291,13 @@ void push_number(char **new_list, int new_ac, t_ps *ps)
 
 int init_stack(t_ps *ps, size_t input_count)
 {
-	ps->a.data = malloc(input_count);
+	ps->a.data = malloc(sizeof(int) * input_count);
 	if (!(ps->a.data))
-		return -1;
+		return (-1);
 	
-	ps->b.data = malloc(input_count);
+	ps->b.data = malloc(sizeof(int) * input_count);
 	if (!(ps->b.data))
-		return -1;
+		return (free(ps->a.data), -1);
 	ps->a.cap = input_count;
 	ps->b.cap = input_count;
 	ps->a.size = 0;
@@ -305,6 +305,65 @@ int init_stack(t_ps *ps, size_t input_count)
 	ps->a.head = 0;
 	ps->b.head = 0;
 	return 0;
+}
+
+void swap_stack(t_stack *s)
+{
+	int tmp = s->data[s->head];
+	s->data[s->head] = s->data[(s->head + 1) % s->cap];
+	s->data[(s->head + 1) % s->cap] = tmp;
+}
+
+void rotate_stack(t_stack *s)
+{
+	int v;
+
+	v = stack_get(s, 0);
+	s->head = (s->head + 1) % s->cap;
+	s->data[(s->head + s->size - 1) % s->cap] = v;
+}
+
+void r_rotate_stack(t_stack *s)
+{
+	int v;
+
+	v = stack_get(s, s->size - 1);
+	s->head = (s->head - 1 + s->cap) % s->cap;
+	s->data[s->head] = v;
+
+}
+
+int pop_stack(t_stack *s)
+{
+	int value;
+
+	value = s->data[s->head];
+	s->head = (s->head + 1) % s->cap;
+	s->size--;
+	return (value);
+}
+
+int check_double(t_ps *ps)
+{
+	int i;
+	int j;
+
+	i = 0;
+	while (i < ps->a.size)
+	{
+		j = i + 1;
+		while (j < ps->a.size)
+		{
+			if (ps->a.data[i] == ps->a.data[j])
+			{
+				free_stack(ps);
+				return (-1);
+			}
+			j++;
+		}
+		i++;
+	}
+	return (0);
 }
 
 int main(int argc, char **argv)
@@ -317,33 +376,40 @@ int main(int argc, char **argv)
 
 	new_list = get_inputs(argc, argv, &new_ac);
 	ps = malloc(sizeof(t_ps));
-	// ps->a.data = NULL;
-	// ps->b.data = NULL;
+	if (!ps)
+		return (0);
 	if (argc == 0)
 		return (0);
 
 	input_count  = inputs_checker(new_list);
-	if (input_count  < 0)
-		printf("Error\n");
-	else if (init_stack(ps, (size_t)input_count) < 0)
-		printf("Error\n");
+	if (input_count  < 0 || init_stack(ps, (size_t)input_count) < 0)
+		return (write(2, "Error\n", 6), 0);
 	else
 		push_number(new_list, new_ac, ps);
+	if (check_double(ps) < 0)
+		return (write(2, "Error\n", 6), 0);
 
-	i = 0;
+	// STAK A
+	// int v1 = pop_stack(&ps->a);
+	// int v2 = pop_stack(&ps->a);
+	// int v3 = pop_stack(&ps->a);
+	// stack_push(v1, &ps->b);
+	// stack_push(v2, &ps->b);
+	// stack_push(v3, &ps->b);
+	// i = 0;
+	// while (i < ps->a.size)
+	// {
+	// 	printf("%d\n", stack_get(&ps->a, i));
+	// 	i++;
+	// }
 
-	while (i < ps->a.size)
-	{
-		printf("%d\n", stack_get(&ps->a, i));
-		i++;
-	}
-	
-	printf("list : %d\n", input_count);
+	// printf("list : %d\nstack b :\n", input_count);
+
+	// STAK B
+	// i = 0;
+	// while (i < ps->b.size)
+	// {
+	// 	printf("%d\n", stack_get(&ps->b, i));
+	// 	i++;
+	// }
 }
-
-// last thing we did today is the push function!
-// OP:
-// SWAP STACK
-// ROTATE STACK
-// REVERSE ROTATE STACK
-// POP FROM STACK
