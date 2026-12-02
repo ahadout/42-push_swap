@@ -167,22 +167,22 @@ int ft_strcmp(char *s1, char *s2)
 	return (*s1 - *s2);
 }
 
-int validate_flag(char *str)
+int validate_flag(char *str, t_ps *ps)
 {
 	if (ft_strcmp(str, "--simple") == 0)
-		return (0);
+		return (ps->mode = MODE_SIMPLE, 0);
 	else if (ft_strcmp(str, "--medium") == 0)
-		return (0);
+		return (ps->mode = MODE_MEDIUM, 0);
 	else if (ft_strcmp(str, "--complex") == 0)
-		return (0);
+		return (ps->mode= MODE_COMPLEX, 0);
 	else if (ft_strcmp(str, "--adaptive") == 0)
-		return (0);
+		return (ps->is_adaptive = 1, 0);
 	else if (ft_strcmp(str, "--bench") == 0)
-		return (0);
+		return (ps->is_bench = 1, 0);
 	return (-1);
 }
 
-int inputs_checker(char **inputs_list)
+int inputs_checker(char **inputs_list, t_ps *ps)
 {
 	int i;
 	int  count;
@@ -197,7 +197,7 @@ int inputs_checker(char **inputs_list)
 				return (-1);
 			else
 				count++;
-		} else if (validate_flag(inputs_list[i]) < 0) {
+		} else if (validate_flag(inputs_list[i], ps) < 0) {
 			return (-1);
 		}
 		i++;
@@ -206,7 +206,7 @@ int inputs_checker(char **inputs_list)
 }
 
 
-int  overflow(long result)
+int  check_overflow(long result)
 {
 	if (result > (long)INT_MAX || result < (long)INT_MIN)
 		return -1;
@@ -276,7 +276,7 @@ void push_number(char **new_list, int new_ac, t_ps *ps)
 		if (!ft_isflag(new_list[i]))
 		{
 			result = ft_atoi(new_list[i]);
-			if (overflow(result) < 0)
+			if (check_overflow(result) < 0)
 			{
 					free_stack(ps);
 					write(2, "Error\n", 6);
@@ -289,7 +289,29 @@ void push_number(char **new_list, int new_ac, t_ps *ps)
 }
 
 
-int init_stack(t_ps *ps, size_t input_count)
+void init_ps(t_ps *ps)
+{
+	int i;
+
+	ps->a.data = NULL;
+	ps->a.head = 0;
+	ps->a.size = 0;
+	ps->a.cap = 0;
+	ps->b.data = NULL;
+	ps->b.head = 0;
+	ps->b.size = 0;
+	ps->b.cap = 0;
+	ps->mode = MODE_NONE;
+	ps->is_adaptive = 0;
+	ps->is_bench = 0;
+	ps->ops_count = 0;
+
+	i = 0;
+	while (i < OP_COUNT)
+		ps->op_counts[i++] = 0;
+}
+
+int allocate_stack(t_ps *ps, size_t input_count)
 {
 	ps->a.data = malloc(sizeof(int) * input_count);
 	if (!(ps->a.data))
@@ -300,10 +322,6 @@ int init_stack(t_ps *ps, size_t input_count)
 		return (free(ps->a.data), -1);
 	ps->a.cap = input_count;
 	ps->b.cap = input_count;
-	ps->a.size = 0;
-	ps->b.size = 0;
-	ps->a.head = 0;
-	ps->b.head = 0;
 	return 0;
 }
 
@@ -337,6 +355,8 @@ int pop_stack(t_stack *s)
 {
 	int value;
 
+	if (s->size == 0)
+		return (0);
 	value = s->data[s->head];
 	s->head = (s->head + 1) % s->cap;
 	s->size--;
@@ -366,6 +386,126 @@ int check_double(t_ps *ps)
 	return (0);
 }
 
+int	ft_strlen(char *str)
+{
+	int i;
+
+	i = 0;
+	while (str[i])
+		i++;
+	return (i);
+}
+
+void ft_putstr_fd(char *str, int fd)
+{
+	write(fd, str, ft_strlen(str));
+}
+
+// IMPLEMENTING THE SIMPLE ALGORITHM
+
+void op_swaps(t_ps *ps, t_op op)
+{
+	if (op == OP_SA || op == OP_SS)
+		swap_stack(&ps->a);
+	if (op == OP_SB || op == OP_SS)
+		swap_stack(&ps->b);
+}
+
+void op_pushes(t_ps *ps, int op)
+{
+	if (op == OP_PA)
+		stack_push(pop_stack(&ps->b), &ps->a);
+	if (op == OP_PB)
+		stack_push(pop_stack(&ps->a), &ps->b);
+}
+
+void op_rotations(t_ps *ps, t_op op)
+{
+	if (op == OP_RA || op == OP_RR)
+		rotate_stack(&ps->a);
+	if (op == OP_RB || op == OP_RR)
+		rotate_stack(&ps->b);
+}
+
+void op_rrotations(t_ps *ps, t_op op)
+{
+	if (op == OP_RRA || op == OP_RRR)
+		r_rotate_stack(&ps->a);
+	if (op == OP_RRB || op == OP_RRR)
+		r_rotate_stack(&ps->b);
+}
+
+void op(t_ps *ps, t_op op)
+{
+	op_pushes(ps, op);
+	op_swaps(ps, op);
+	op_rotations(ps, op);
+	op_rrotations(ps, op);
+	ps->ops_count++;
+	ps->op_counts[op]++;
+	// ft_putstr_fd(op_name(op), 1);
+	// ft_putstr_fd("\n", 1);
+}
+
+int find_min_index(t_stack *s)
+{
+	int i;
+	int min_index;
+
+	i = 1;
+	min_index = 0;
+	while (i < s->size)
+	{
+		if (stack_get(s, i) < stack_get(s, min_index))
+			min_index = i;
+		i++;
+	}
+	return min_index;
+}
+
+void bring_min_to_top(t_ps *ps)
+{
+	int min_index;
+	int i;
+
+	min_index = find_min_index(&ps->a);
+	i = 0;
+
+	while (i < min_index)
+	{
+		op(ps, OP_RA);
+		i++;
+	}
+}
+
+void sort_simple(t_ps *ps)
+{
+	while (ps->a.size > 0)
+	{
+		bring_min_to_top(ps);
+		op(ps, OP_PB);
+	}
+	while (ps->b.size > 0)
+		op(ps, OP_PA);
+}
+
+int sort_router(t_ps *ps)
+{
+	if (ps->mode == MODE_SIMPLE)
+		sort_simple(ps);
+	// else if (ps->mode == MODE_MEDIUM)
+	// 	sort_medium(ps);
+	// else if (ps->mode == MODE_COMPLEX)
+	// 	sort_complex(ps);
+	// else if (ps->is_adaptive == 1)
+	// 	sort_adaptive(ps);
+	// if (ps->is_bench == 1)
+	// 	print_bench(ps);
+
+	return 0;
+
+}
+
 int main(int argc, char **argv)
 {
 	char **new_list;
@@ -374,19 +514,21 @@ int main(int argc, char **argv)
 	t_ps *ps;
 	int i;
 
+	if (argc == 1 || argc == 2)
+		return (0);
 	new_list = get_inputs(argc, argv, &new_ac);
 	ps = malloc(sizeof(t_ps));
 	if (!ps)
 		return (0);
-	if (argc == 0)
-		return (0);
-
-	input_count  = inputs_checker(new_list);
-	if (input_count  < 0 || init_stack(ps, (size_t)input_count) < 0)
+	init_ps(ps);
+	input_count = inputs_checker(new_list, ps);
+	if (input_count  <= 0 || allocate_stack(ps, (size_t)input_count) < 0)
 		return (write(2, "Error\n", 6), 0);
 	else
 		push_number(new_list, new_ac, ps);
 	if (check_double(ps) < 0)
+		return (write(2, "Error\n", 6), 0);
+	if (sort_router(ps) < 0)
 		return (write(2, "Error\n", 6), 0);
 
 	// STAK A
@@ -396,20 +538,21 @@ int main(int argc, char **argv)
 	// stack_push(v1, &ps->b);
 	// stack_push(v2, &ps->b);
 	// stack_push(v3, &ps->b);
-	// i = 0;
-	// while (i < ps->a.size)
-	// {
-	// 	printf("%d\n", stack_get(&ps->a, i));
-	// 	i++;
-	// }
+	i = 0;
+	while (i < ps->a.size)
+	{
+		printf("%d\n", stack_get(&ps->a, i));
+		i++;
+	}
 
 	// printf("list : %d\nstack b :\n", input_count);
 
-	// STAK B
+	// // STAK B
 	// i = 0;
 	// while (i < ps->b.size)
 	// {
 	// 	printf("%d\n", stack_get(&ps->b, i));
 	// 	i++;
 	// }
+
 }
