@@ -386,7 +386,7 @@ int check_double(t_ps *ps)
 	return (0);
 }
 
-int	ft_strlen(char *str)
+int	ft_strlen(const char *str)
 {
 	int i;
 
@@ -396,12 +396,12 @@ int	ft_strlen(char *str)
 	return (i);
 }
 
-void ft_putstr_fd(char *str, int fd)
+void ft_putstr_fd(const char *str, int fd)
 {
 	write(fd, str, ft_strlen(str));
 }
 
-// IMPLEMENTING THE SIMPLE ALGORITHM
+// OPERATIONS ON THE STACK
 
 void op_swaps(t_ps *ps, t_op op)
 {
@@ -435,6 +435,16 @@ void op_rrotations(t_ps *ps, t_op op)
 		r_rotate_stack(&ps->b);
 }
 
+static const char *op_name(t_op op)
+{
+	static const char *opetations[OP_COUNT] = {"sa", "sb", "ss", "pa", "pb", "ra", "rb", "rr", "rra", "rrb", "rrr"};
+	
+	if (op >= OP_COUNT || op < 0)
+		return "";
+
+	return opetations[op];
+}
+
 void op(t_ps *ps, t_op op)
 {
 	op_pushes(ps, op);
@@ -443,9 +453,11 @@ void op(t_ps *ps, t_op op)
 	op_rrotations(ps, op);
 	ps->ops_count++;
 	ps->op_counts[op]++;
-	// ft_putstr_fd(op_name(op), 1);
-	// ft_putstr_fd("\n", 1);
+	ft_putstr_fd((char *)op_name(op), 1);
+	ft_putstr_fd("\n", 1);
 }
+
+// IMPLEMENTING THE SIMPLE ALGORITHM
 
 int find_min_index(t_stack *s)
 {
@@ -478,8 +490,12 @@ void bring_min_to_top(t_ps *ps)
 	}
 }
 
+int rank_stack(t_stack *s);
+
 void sort_simple(t_ps *ps)
 {
+	if (rank_stack(&ps->a) < 0)
+		return;
 	while (ps->a.size > 0)
 	{
 		bring_min_to_top(ps);
@@ -489,12 +505,175 @@ void sort_simple(t_ps *ps)
 		op(ps, OP_PA);
 }
 
+// Ranking
+
+// [40, 20, -28, 0, 12] [4, 3, 0, 1, 2]
+
+int rank_stack(t_stack  *s)
+{
+	size_t i;
+	size_t j;
+	int rank;
+	int *rank_arr;
+
+	rank_arr = malloc(sizeof(int) * s->size);
+	if (!rank_arr)
+		return -1;
+
+	i = 0;
+	while (i < s->size)
+	{
+		rank = 0;
+		j = 0;
+		while (j < s->size)
+		{
+			if (j != i && stack_get(s, i) > stack_get(s, j))
+				rank++;
+			j++;
+		}
+		rank_arr[i] = rank;
+		i++;
+	}
+
+	i = 0;
+	while (i < s->size)
+	{
+		s->data[i] = rank_arr[i];
+		i++;
+	}
+	free(rank_arr);
+	return 0;
+}
+
+int ft_sqrt(n)
+{
+	int i;
+
+	if (n <= 0)
+		return (0);
+
+	i = 1;
+	while (i * i <= n)
+		i++;
+	return i - 1;
+}
+
+int get_max_index(t_stack *s, int range_size)
+{
+	int i;
+	int max_index;
+
+	i = 1;
+	max_index = 0;
+
+	while (i < range_size)
+	{
+		if (stack_get(s, i) > stack_get(s, max_index))
+			max_index = i;
+		i++;
+	}
+
+	return max_index;
+}
+
+void bring_max_to_top(t_ps *ps, int range_size)
+{
+	int i;
+	int max_index;
+
+	max_index = get_max_index(&ps->b, range_size);
+	i = 0;
+
+	while (i < max_index)
+	{
+		op(ps, OP_RB);
+		i++;
+	}
+	op(ps, OP_PA);
+	i = 0;
+	while (i < max_index)
+	{
+		op(ps, OP_RRB);
+		i++;
+	}
+}
+
+
+void restore_stack_a(t_ps *ps, int range, int n)
+{
+	int remaining;
+
+
+	remaining = n % range;
+	if (remaining == 0)
+		remaining = range;
+
+	while (ps->b.size > 0)
+	{
+		bring_max_to_top(ps, remaining);
+		remaining--;
+		if (remaining == 0)
+			remaining = range;
+	}
+}
+
+
+void push_range(t_ps *ps, int start, int end)
+{
+	int remaining;
+
+	int rank;
+
+	remaining = end - start;
+
+	while (remaining > 0)
+	{
+		
+		rank = stack_get(&ps->a, 0);
+		if (rank >= start && rank < end)
+		{
+			op(ps, OP_PB);
+			remaining--;
+		} else
+			op(ps, OP_RA);
+	}
+}
+
+int sort_medium(t_ps *ps)
+{
+	size_t n;
+	int range;
+	int end;
+	int start;
+	n = ps->a.size;
+	range = ft_sqrt(n);
+
+	if (rank_stack(&ps->a) < 0)
+		return -1;
+	start = 0;
+	while (start < n)
+	{
+		end = start + range;
+		if (end > n)
+			end = n;
+
+		push_range(ps, start, end);
+		start = end;
+	}
+
+	restore_stack_a(ps, range, n);
+	return 0;
+}
+
 int sort_router(t_ps *ps)
 {
 	if (ps->mode == MODE_SIMPLE)
 		sort_simple(ps);
-	// else if (ps->mode == MODE_MEDIUM)
-	// 	sort_medium(ps);
+	else if (ps->mode == MODE_MEDIUM)
+	{
+		if (sort_medium(ps) < 0)
+			return -1;
+	}
 	// else if (ps->mode == MODE_COMPLEX)
 	// 	sort_complex(ps);
 	// else if (ps->is_adaptive == 1)
@@ -539,11 +718,15 @@ int main(int argc, char **argv)
 	// stack_push(v2, &ps->b);
 	// stack_push(v3, &ps->b);
 	i = 0;
+	printf("STACK SORTED: ");
 	while (i < ps->a.size)
 	{
-		printf("%d\n", stack_get(&ps->a, i));
+		
+		printf("%d ", stack_get(&ps->a, i));
 		i++;
 	}
+
+	printf("\n");
 
 	// printf("list : %d\nstack b :\n", input_count);
 
