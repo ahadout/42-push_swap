@@ -44,6 +44,7 @@ typedef struct s_ps {
 	int		is_bench;
 	int ops_count;
 	int op_counts[OP_COUNT];
+	float disorder;
 } t_ps;
 
 #endif

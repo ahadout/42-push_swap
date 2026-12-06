@@ -179,6 +179,7 @@ int validate_flag(char *str, t_ps *ps)
 		return (ps->is_adaptive = 1, 0);
 	else if (ft_strcmp(str, "--bench") == 0)
 		return (ps->is_bench = 1, 0);
+
 	return (-1);
 }
 
@@ -305,6 +306,7 @@ void init_ps(t_ps *ps)
 	ps->is_adaptive = 0;
 	ps->is_bench = 0;
 	ps->ops_count = 0;
+	ps->disorder = 0;
 
 	i = 0;
 	while (i < OP_COUNT)
@@ -719,8 +721,144 @@ int sort_complex(t_ps *ps)
 	return 0;
 }
 
+float	compute_disorder(t_stack *a)
+{
+	float mistakes;
+	float total_pairs;
+	int i;
+	int j;
+
+	mistakes = 0;
+	total_pairs = 0;
+	i = 0;
+	while (i < a->size)
+	{
+		j = i+1;
+		while (j < a->size)
+		{
+			total_pairs++;
+			if (a->data[i] > a->data[j])
+				mistakes++;
+			j++;
+		}
+		i++;
+	}
+	return mistakes / total_pairs;
+}
+
+
+int sort_adaptive(t_ps *ps)
+{
+	ps->is_adaptive = 1;
+	if (ps->disorder < 0.2)
+	{
+		ps->mode = MODE_SIMPLE;
+		sort_simple(ps);
+	}
+	else if (ps->disorder < 0.5)
+	{
+		ps->mode = MODE_MEDIUM;
+		if (sort_medium(ps) < 0)
+			return -1;
+	}
+	else if (ps->disorder >= 0.5)
+	{
+		ps->mode = MODE_COMPLEX;
+		if (sort_complex(ps) < 0)
+			return -1;
+	}
+	return 0;
+}
+
+void ft_putnbr_fd(int n, int fd)
+{
+	char c;
+
+	if (n == -2147483648)
+	{
+		ft_putstr_fd("-2147483648", fd);
+		return;
+	}
+
+	if (n < 0)
+	{
+		n = -n;
+		write(fd, "-", 1);
+	}
+
+	if (n >= 10)
+		ft_putnbr_fd(n / 10, fd);
+
+	c = n % 10 + '0';
+	write(fd, &c, 1);
+}
+
+void print_disorder(float disorder)
+{
+
+	float	precentage;
+	int 	decimal;
+	int	fraction;
+
+	precentage = disorder * 100;
+	decimal = (int)precentage;
+	fraction = (int)((precentage - decimal) * 100);
+
+	ft_putstr_fd("[bench] disorder: ", 2);
+	ft_putnbr_fd(decimal, 2);
+	ft_putstr_fd(".", 2);
+	if (fraction < 10)
+		ft_putstr_fd("0", 2);
+	ft_putnbr_fd(fraction, 2);
+	ft_putstr_fd("%", 2);
+	
+}
+
+void print_bench(t_ps *ps)
+{
+	float disorder;
+	int i;
+	const char *strategy[4] = {"Simple", "Simple", "Medium", "Complex"};
+	const char *o_notation[4] = {"O(n²)", "O(n²)", "O(n√n)", "O(n log n)"};
+	int total_ops;
+	const char *ops[OP_COUNT] = {"sa", "sb", "ss", "pa", "pb", "ra", "rb", "rr", "rra", "rrb", "rrr"};
+
+
+	total_ops = ps->ops_count;
+
+	print_disorder(ps->disorder);
+	ft_putstr_fd("\n", 2);
+	ft_putstr_fd("[bench] strategy: ", 2);
+	if (ps->is_adaptive == 1)
+		ft_putstr_fd("Adaptive", 2);
+	else
+		ft_putstr_fd(strategy[ps->mode], 2);
+	ft_putstr_fd(" ", 2);
+	ft_putstr_fd(o_notation[ps->mode], 2);
+	ft_putstr_fd("\n", 2);
+	ft_putstr_fd("[bench] total_ops: ", 2);
+	ft_putnbr_fd(ps->ops_count ,2);
+	ft_putstr_fd("\n", 2);
+
+	ft_putstr_fd("[bench] ", 2);
+	i = 0;
+	while(i < OP_COUNT)
+	{
+		ft_putstr_fd(ops[i], 2);
+		ft_putstr_fd(": ", 2);
+		ft_putnbr_fd(ps->op_counts[i], 2);
+		ft_putstr_fd(" ", 2);
+		i++;
+
+	}
+	ft_putstr_fd("\n", 2);
+}
+
 int sort_router(t_ps *ps)
 {
+	ps->disorder = compute_disorder(&ps->a);
+
+
 	if (ps->mode == MODE_SIMPLE)
 		sort_simple(ps);
 	else if (ps->mode == MODE_MEDIUM)
@@ -733,11 +871,16 @@ int sort_router(t_ps *ps)
 		if (sort_complex(ps) < 0)
 			return -1;
 	}
-		
-	// else if (ps->is_adaptive == 1)
-	// 	sort_adaptive(ps);
-	// if (ps->is_bench == 1)
-	// 	print_bench(ps);
+	else if (ps->is_adaptive == 1 || ps->mode == MODE_NONE)
+	{
+		if (sort_adaptive(ps) < 0)
+			return -1;
+	} 
+
+
+	if (ps->is_bench == 1)
+	 	print_bench(ps);
+
 
 	return 0;
 
@@ -765,6 +908,7 @@ int main(int argc, char **argv)
 		push_number(new_list, new_ac, ps);
 	if (check_double(ps) < 0)
 		return (write(2, "Error\n", 6), 0);
+	// printf("\n\n%f\n\n", compute_disorder(&ps->a));
 	if (sort_router(ps) < 0)
 		return (write(2, "Error\n", 6), 0);
 
