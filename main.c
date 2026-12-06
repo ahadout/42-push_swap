@@ -665,6 +665,60 @@ int sort_medium(t_ps *ps)
 	return 0;
 }
 
+int get_max_bit(int n)
+{
+	int max_bit;
+
+	max_bit = 0;
+
+	while (n > 0)
+	{
+		n /= 2;
+		max_bit++;
+	}
+
+	return max_bit;
+}
+
+int sort_complex(t_ps *ps)
+{
+	int high_rank;
+	int max_bit;
+	int i;
+	int j;
+	int top;
+	int size = ps->a.size;
+
+	if (rank_stack(&ps->a) < 0)
+		return -1;
+
+	high_rank = ps->a.size - 1;
+	max_bit = get_max_bit(high_rank);
+	i = 0;
+
+		while (i < max_bit)
+		{
+			j = 0;
+			while (j < size)
+			{
+				top = stack_get(&ps->a, 0);
+				if ((top >> i) & 1)
+					op(ps, OP_RA);
+				else
+					op(ps, OP_PB);
+				j++;
+			}
+			while (ps->b.size > 0)
+			{
+				op(ps, OP_PA);
+			}
+			i++;
+		}
+
+	
+	return 0;
+}
+
 int sort_router(t_ps *ps)
 {
 	if (ps->mode == MODE_SIMPLE)
@@ -674,8 +728,12 @@ int sort_router(t_ps *ps)
 		if (sort_medium(ps) < 0)
 			return -1;
 	}
-	// else if (ps->mode == MODE_COMPLEX)
-	// 	sort_complex(ps);
+	else if (ps->mode == MODE_COMPLEX)
+	{
+		if (sort_complex(ps) < 0)
+			return -1;
+	}
+		
 	// else if (ps->is_adaptive == 1)
 	// 	sort_adaptive(ps);
 	// if (ps->is_bench == 1)
