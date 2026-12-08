@@ -148,9 +148,10 @@ int validate_num(char *str)
 	i = 0;
 	if (ft_issign(str[i]))
 		i++;
+	if (str[i] == '\0')
+		return (-1);
 	while (str[i] && ft_isdigit(str[i]))
 		i++;
-
 	if (str[i] != '\0')
 		return -1;
 	return 0;
@@ -229,11 +230,11 @@ long ft_atoi(char *str)
 			sign = -1;
 		i++;
 	}
-	if (str[i] == '\0')
-	{
-		write(2, "Error\n", 6);
-		exit(1);
-	}
+	// if (str[i] == '\0')
+	// {
+	// 	write(2, "Error\n", 6);
+	// 	exit(1);
+	// }
 	while (str[i] && ft_isdigit(str[i]))
 	{
 		result = result * 10 + (str[i] - '0');
@@ -279,9 +280,9 @@ void push_number(char **new_list, int new_ac, t_ps *ps)
 			result = ft_atoi(new_list[i]);
 			if (check_overflow(result) < 0)
 			{
-					free_stack(ps);
-					write(2, "Error\n", 6);
-					exit(1);
+				free_stack(ps);
+				write(2, "Error\n", 6);
+				exit(1);
 			}
 			stack_push((int)result, &ps->a);
 		}
@@ -743,7 +744,9 @@ float	compute_disorder(t_stack *a)
 		}
 		i++;
 	}
-	return mistakes / total_pairs;
+	if (total_pairs == 0)
+		return (0);
+	return (mistakes / total_pairs);
 }
 
 
@@ -857,8 +860,8 @@ void print_bench(t_ps *ps)
 int sort_router(t_ps *ps)
 {
 	ps->disorder = compute_disorder(&ps->a);
-
-
+	if (ps->disorder == 0)
+		return (0);
 	if (ps->mode == MODE_SIMPLE)
 		sort_simple(ps);
 	else if (ps->mode == MODE_MEDIUM)
@@ -875,15 +878,10 @@ int sort_router(t_ps *ps)
 	{
 		if (sort_adaptive(ps) < 0)
 			return -1;
-	} 
-
-
+	}
 	if (ps->is_bench == 1)
 	 	print_bench(ps);
-
-
 	return 0;
-
 }
 
 int main(int argc, char **argv)
@@ -894,9 +892,10 @@ int main(int argc, char **argv)
 	t_ps *ps;
 	int i;
 
-	if (argc == 1 || argc == 2)
+	if (argc == 1)
 		return (0);
 	new_list = get_inputs(argc, argv, &new_ac);
+	
 	ps = malloc(sizeof(t_ps));
 	if (!ps)
 		return (0);
@@ -908,36 +907,6 @@ int main(int argc, char **argv)
 		push_number(new_list, new_ac, ps);
 	if (check_double(ps) < 0)
 		return (write(2, "Error\n", 6), 0);
-	// printf("\n\n%f\n\n", compute_disorder(&ps->a));
 	if (sort_router(ps) < 0)
 		return (write(2, "Error\n", 6), 0);
-
-	// STAK A
-	// int v1 = pop_stack(&ps->a);
-	// int v2 = pop_stack(&ps->a);
-	// int v3 = pop_stack(&ps->a);
-	// stack_push(v1, &ps->b);
-	// stack_push(v2, &ps->b);
-	// stack_push(v3, &ps->b);
-	i = 0;
-	printf("STACK SORTED: ");
-	while (i < ps->a.size)
-	{
-		
-		printf("%d ", stack_get(&ps->a, i));
-		i++;
-	}
-
-	printf("\n");
-
-	// printf("list : %d\nstack b :\n", input_count);
-
-	// // STAK B
-	// i = 0;
-	// while (i < ps->b.size)
-	// {
-	// 	printf("%d\n", stack_get(&ps->b, i));
-	// 	i++;
-	// }
-
 }
