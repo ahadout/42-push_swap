@@ -2,6 +2,7 @@
 # define PUSH_SWAP
 # include <stdlib.h>
 # include <unistd.h>
+#include <limits.h>
 
 typedef struct s_stack{
 	int *data;
@@ -9,7 +10,6 @@ typedef struct s_stack{
 	size_t size;
 	size_t cap;
 }	t_stack;
-
 
 typedef enum e_op
 {
@@ -26,7 +26,6 @@ typedef enum e_op
 	OP_RRR,
 	OP_COUNT
 } t_op;
-
 
 typedef enum e_mode
 {

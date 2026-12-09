@@ -1,6 +1,4 @@
 #include "header/push_swap.h"
-#include <stdio.h>
-#include <limits.h>
 
 int	ft_isspace(char str)
 {
@@ -108,7 +106,7 @@ char **get_inputs(int ac, char **av, int *new_ac)
 			if (!ft_isspace(av[i][j]))
 			{
 				inputs_list[k] = ft_strndup(av[i] + j, word_len(av[i] + j));
-				if (!inputs_list)
+				if (!inputs_list[k])
 				{
 					free_arr(inputs_list, k);
 					return (NULL);
@@ -153,7 +151,7 @@ int validate_num(char *str)
 	while (str[i] && ft_isdigit(str[i]))
 		i++;
 	if (str[i] != '\0')
-		return -1;
+		return (-1);
 	return 0;
 }
 
@@ -171,13 +169,13 @@ int ft_strcmp(char *s1, char *s2)
 int validate_flag(char *str, t_ps *ps)
 {
 	if (ft_strcmp(str, "--simple") == 0)
-		return (ps->mode = MODE_SIMPLE, 0);
+		return (ps->mode = MODE_SIMPLE, ps->is_adaptive = 0, 0);
 	else if (ft_strcmp(str, "--medium") == 0)
-		return (ps->mode = MODE_MEDIUM, 0);
+		return (ps->mode = MODE_MEDIUM,ps->is_adaptive = 0, 0);
 	else if (ft_strcmp(str, "--complex") == 0)
-		return (ps->mode= MODE_COMPLEX, 0);
+		return (ps->mode= MODE_COMPLEX,ps->is_adaptive = 0 ,0);
 	else if (ft_strcmp(str, "--adaptive") == 0)
-		return (ps->is_adaptive = 1, 0);
+		return (ps->is_adaptive = 1, ps->mode = MODE_NONE, 0);
 	else if (ft_strcmp(str, "--bench") == 0)
 		return (ps->is_bench = 1, 0);
 
@@ -230,11 +228,6 @@ long ft_atoi(char *str)
 			sign = -1;
 		i++;
 	}
-	// if (str[i] == '\0')
-	// {
-	// 	write(2, "Error\n", 6);
-	// 	exit(1);
-	// }
 	while (str[i] && ft_isdigit(str[i]))
 	{
 		result = result * 10 + (str[i] - '0');
@@ -266,7 +259,7 @@ void free_stack(t_ps *ps)
 	free(ps);
 }
 
-void push_number(char **new_list, int new_ac, t_ps *ps)
+int push_number(char **new_list, int new_ac, t_ps *ps)
 {
 	long result;
 	int i;
@@ -279,15 +272,12 @@ void push_number(char **new_list, int new_ac, t_ps *ps)
 		{
 			result = ft_atoi(new_list[i]);
 			if (check_overflow(result) < 0)
-			{
-				free_stack(ps);
-				write(2, "Error\n", 6);
-				exit(1);
-			}
+				return (-1);
 			stack_push((int)result, &ps->a);
 		}
 		i--;
 	}
+	return (0);
 }
 
 
@@ -322,7 +312,11 @@ int allocate_stack(t_ps *ps, size_t input_count)
 	
 	ps->b.data = malloc(sizeof(int) * input_count);
 	if (!(ps->b.data))
-		return (free(ps->a.data), -1);
+	{
+		free(ps->a.data);
+		ps->a.data = NULL;
+		return (-1);
+	}
 	ps->a.cap = input_count;
 	ps->b.cap = input_count;
 	return 0;
@@ -378,10 +372,7 @@ int check_double(t_ps *ps)
 		while (j < ps->a.size)
 		{
 			if (ps->a.data[i] == ps->a.data[j])
-			{
-				free_stack(ps);
 				return (-1);
-			}
 			j++;
 		}
 		i++;
@@ -442,7 +433,7 @@ static const char *op_name(t_op op)
 {
 	static const char *opetations[OP_COUNT] = {"sa", "sb", "ss", "pa", "pb", "ra", "rb", "rr", "rra", "rrb", "rrr"};
 	
-	if (op >= OP_COUNT || op < 0)
+	if (op >= OP_COUNT)
 		return "";
 
 	return opetations[op];
@@ -510,12 +501,10 @@ void sort_simple(t_ps *ps)
 
 // Ranking
 
-// [40, 20, -28, 0, 12] [4, 3, 0, 1, 2]
-
 int rank_stack(t_stack  *s)
 {
-	size_t i;
-	size_t j;
+	int i;
+	int j;
 	int rank;
 	int *rank_arr;
 
@@ -548,17 +537,16 @@ int rank_stack(t_stack  *s)
 	return 0;
 }
 
-int ft_sqrt(n)
+int ft_sqrt(int n)
 {
 	int i;
 
 	if (n <= 0)
 		return (0);
-
 	i = 1;
 	while (i * i <= n)
 		i++;
-	return i - 1;
+	return (i - 1);
 }
 
 int get_max_index(t_stack *s, int range_size)
@@ -644,7 +632,7 @@ void push_range(t_ps *ps, int start, int end)
 
 int sort_medium(t_ps *ps)
 {
-	size_t n;
+	int n;
 	int range;
 	int end;
 	int start;
@@ -819,16 +807,13 @@ void print_disorder(float disorder)
 
 void print_bench(t_ps *ps)
 {
-	float disorder;
 	int i;
+	int total_ops;
+
 	const char *strategy[4] = {"Simple", "Simple", "Medium", "Complex"};
 	const char *o_notation[4] = {"O(n²)", "O(n²)", "O(n√n)", "O(n log n)"};
-	int total_ops;
 	const char *ops[OP_COUNT] = {"sa", "sb", "ss", "pa", "pb", "ra", "rb", "rr", "rra", "rrb", "rrr"};
-
-
 	total_ops = ps->ops_count;
-
 	print_disorder(ps->disorder);
 	ft_putstr_fd("\n", 2);
 	ft_putstr_fd("[bench] strategy: ", 2);
@@ -857,12 +842,80 @@ void print_bench(t_ps *ps)
 	ft_putstr_fd("\n", 2);
 }
 
+void sort_two(t_ps *ps)
+{
+	op(ps, OP_SA);
+}
+void sort_three(t_ps *ps)
+{
+	int first;
+	int second;
+	int third;
+
+	first = ps->a.head;
+	second = (ps->a.head + 1) % ps->a.cap;
+	third = (ps->a.head + 2) % ps->a.cap;
+	if (ps->a.data[first] < ps->a.data[second] && ps->a.data[second] > ps->a.data[third] && ps->a.data[first] < ps->a.data[third])
+	{
+		op(ps, OP_SA);
+		op(ps, OP_RA);
+	}
+	else if (ps->a.data[first] > ps->a.data[second] && ps->a.data[second] < ps->a.data[third] && ps->a.data[first] < ps->a.data[third])
+		op(ps, OP_SA);
+	else if (ps->a.data[first] < ps->a.data[second] && ps->a.data[second] > ps->a.data[third] && ps->a.data[first] > ps->a.data[third])
+		op(ps, OP_RRA);
+	else if(ps->a.data[first] > ps->a.data[second] && ps->a.data[second] < ps->a.data[third] && ps->a.data[first] > ps->a.data[third])
+		op(ps, OP_RA);
+	else if(ps->a.data[first] > ps->a.data[second] && ps->a.data[second] > ps->a.data[third] && ps->a.data[first] > ps->a.data[third])
+	{
+		op(ps, OP_SA);
+		op(ps, OP_RRA);
+	}
+}
+void sort_four(t_ps *ps)
+{
+	bring_min_to_top(ps);
+	op(ps, OP_PB);
+	sort_three(ps);
+	op(ps, OP_PA);
+}
+void sort_five(t_ps *ps)
+{
+	bring_min_to_top(ps);
+	op(ps, OP_PB);
+	bring_min_to_top(ps);
+	op(ps, OP_PB);
+	sort_three(ps);
+	op(ps, OP_PA);
+	op(ps, OP_PA);
+}
+
+void manual_ops(t_ps *ps)
+{
+	if (ps->a.size == 2)
+        sort_two(ps);
+    else if (ps->a.size == 3)
+        sort_three(ps);
+    else if (ps->a.size == 4)
+        sort_four(ps);
+    else if (ps->a.size == 5)
+        sort_five(ps);
+}
+
 int sort_router(t_ps *ps)
 {
 	ps->disorder = compute_disorder(&ps->a);
 	if (ps->disorder == 0)
 		return (0);
-	if (ps->mode == MODE_SIMPLE)
+
+	if (ps->a.size <= 5)
+		manual_ops(ps);
+	else if (ps->is_adaptive == 1 || ps->mode == MODE_NONE)
+	{
+		if (sort_adaptive(ps) < 0)
+			return -1;
+	}
+	else if (ps->mode == MODE_SIMPLE)
 		sort_simple(ps);
 	else if (ps->mode == MODE_MEDIUM)
 	{
@@ -874,11 +927,7 @@ int sort_router(t_ps *ps)
 		if (sort_complex(ps) < 0)
 			return -1;
 	}
-	else if (ps->is_adaptive == 1 || ps->mode == MODE_NONE)
-	{
-		if (sort_adaptive(ps) < 0)
-			return -1;
-	}
+	
 	if (ps->is_bench == 1)
 	 	print_bench(ps);
 	return 0;
@@ -890,23 +939,43 @@ int main(int argc, char **argv)
 	int input_count;
 	int new_ac;
 	t_ps *ps;
-	int i;
 
 	if (argc == 1)
 		return (0);
 	new_list = get_inputs(argc, argv, &new_ac);
-	
+	if (!new_list)
+		return (write(2, "Error\n", 6), 1);
 	ps = malloc(sizeof(t_ps));
 	if (!ps)
-		return (0);
+		return (free_arr(new_list, new_ac), 1);
 	init_ps(ps);
 	input_count = inputs_checker(new_list, ps);
 	if (input_count  <= 0 || allocate_stack(ps, (size_t)input_count) < 0)
-		return (write(2, "Error\n", 6), 0);
+	{
+		free_stack(ps);
+		free_arr(new_list, new_ac);
+		return (write(2, "Error\n", 6), 1);
+	}
 	else
-		push_number(new_list, new_ac, ps);
+	{
+		if (push_number(new_list, new_ac, ps) < 0)
+		{
+			free_stack(ps);
+			free_arr(new_list, new_ac);
+			return (write(2, "Error\n", 6), 1);
+		}
+	}
 	if (check_double(ps) < 0)
-		return (write(2, "Error\n", 6), 0);
+	{
+		free_stack(ps);
+		free_arr(new_list, new_ac);
+		return (write(2, "Error\n", 6), 1);
+	}
 	if (sort_router(ps) < 0)
-		return (write(2, "Error\n", 6), 0);
+	{
+		free_stack(ps);
+		free_arr(new_list, new_ac);
+		return (write(2, "Error\n", 6), 1);
+	}
+	free_stack(ps);
 }
