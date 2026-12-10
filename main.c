@@ -905,11 +905,13 @@ void manual_ops(t_ps *ps)
 int sort_router(t_ps *ps)
 {
 	ps->disorder = compute_disorder(&ps->a);
-	// if (ps->is_bench == 1)
-	//  	print_bench(ps);
+	
 	if (ps->disorder == 0)
+	{
+		if (ps->is_bench == 1)
+			print_bench(ps);
 		return (0);
-
+	}
 	if (ps->a.size <= 5)
 		manual_ops(ps);
 	else if (ps->is_adaptive == 1 || ps->mode == MODE_NONE)
