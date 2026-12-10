@@ -231,6 +231,8 @@ long ft_atoi(char *str)
 	while (str[i] && ft_isdigit(str[i]))
 	{
 		result = result * 10 + (str[i] - '0');
+		if (result > (long)INT_MAX + 1)
+			return (result * sign);
 		i++;
 	}
 	return (result * sign);
@@ -808,12 +810,10 @@ void print_disorder(float disorder)
 void print_bench(t_ps *ps)
 {
 	int i;
-	int total_ops;
 
 	const char *strategy[4] = {"Simple", "Simple", "Medium", "Complex"};
 	const char *o_notation[4] = {"O(n²)", "O(n²)", "O(n√n)", "O(n log n)"};
 	const char *ops[OP_COUNT] = {"sa", "sb", "ss", "pa", "pb", "ra", "rb", "rr", "rra", "rrb", "rrr"};
-	total_ops = ps->ops_count;
 	print_disorder(ps->disorder);
 	ft_putstr_fd("\n", 2);
 	ft_putstr_fd("[bench] strategy: ", 2);
@@ -905,6 +905,8 @@ void manual_ops(t_ps *ps)
 int sort_router(t_ps *ps)
 {
 	ps->disorder = compute_disorder(&ps->a);
+	// if (ps->is_bench == 1)
+	//  	print_bench(ps);
 	if (ps->disorder == 0)
 		return (0);
 
@@ -927,7 +929,6 @@ int sort_router(t_ps *ps)
 		if (sort_complex(ps) < 0)
 			return -1;
 	}
-	
 	if (ps->is_bench == 1)
 	 	print_bench(ps);
 	return 0;
@@ -977,5 +978,6 @@ int main(int argc, char **argv)
 		free_arr(new_list, new_ac);
 		return (write(2, "Error\n", 6), 1);
 	}
+	free_arr(new_list, new_ac);
 	free_stack(ps);
 }

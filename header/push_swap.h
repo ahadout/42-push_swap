@@ -7,8 +7,8 @@
 typedef struct s_stack{
 	int *data;
 	int head;
-	size_t size;
-	size_t cap;
+	int size;
+	int cap;
 }	t_stack;
 
 typedef enum e_op
