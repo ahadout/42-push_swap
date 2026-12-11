@@ -488,10 +488,10 @@ void bring_min_to_top(t_ps *ps)
 
 int rank_stack(t_stack *s);
 
-void sort_simple(t_ps *ps)
+int sort_simple(t_ps *ps)
 {
 	if (rank_stack(&ps->a) < 0)
-		return;
+		return (-1);
 	while (ps->a.size > 0)
 	{
 		bring_min_to_top(ps);
@@ -499,9 +499,8 @@ void sort_simple(t_ps *ps)
 	}
 	while (ps->b.size > 0)
 		op(ps, OP_PA);
+	return (0);
 }
-
-// Ranking
 
 int rank_stack(t_stack  *s)
 {
@@ -728,7 +727,7 @@ float	compute_disorder(t_stack *a)
 		while (j < a->size)
 		{
 			total_pairs++;
-			if (a->data[i] > a->data[j])
+			if (stack_get(a, i) > stack_get(a, j))
 				mistakes++;
 			j++;
 		}
@@ -746,19 +745,20 @@ int sort_adaptive(t_ps *ps)
 	if (ps->disorder < 0.2)
 	{
 		ps->mode = MODE_SIMPLE;
-		sort_simple(ps);
+		if(sort_simple(ps) < 0)
+			return (-1);
 	}
 	else if (ps->disorder < 0.5)
 	{
 		ps->mode = MODE_MEDIUM;
 		if (sort_medium(ps) < 0)
-			return -1;
+			return (-1);
 	}
 	else if (ps->disorder >= 0.5)
 	{
 		ps->mode = MODE_COMPLEX;
 		if (sort_complex(ps) < 0)
-			return -1;
+			return (-1);
 	}
 	return 0;
 }
@@ -917,19 +917,22 @@ int sort_router(t_ps *ps)
 	else if (ps->is_adaptive == 1 || ps->mode == MODE_NONE)
 	{
 		if (sort_adaptive(ps) < 0)
-			return -1;
+			return (-1);
 	}
 	else if (ps->mode == MODE_SIMPLE)
-		sort_simple(ps);
+	{
+		if(sort_simple(ps) < 0)
+			return (-1);
+	}
 	else if (ps->mode == MODE_MEDIUM)
 	{
 		if (sort_medium(ps) < 0)
-			return -1;
+			return (-1);
 	}
 	else if (ps->mode == MODE_COMPLEX)
 	{
 		if (sort_complex(ps) < 0)
-			return -1;
+			return (-1);
 	}
 	if (ps->is_bench == 1)
 	 	print_bench(ps);
@@ -982,4 +985,5 @@ int main(int argc, char **argv)
 	}
 	free_arr(new_list, new_ac);
 	free_stack(ps);
+	
 }
