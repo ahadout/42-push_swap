@@ -1,3 +1,15 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   main.c                                             :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: mahadout <mahadout@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/11 23:05:17 by mahadout          #+#    #+#             */
+/*   Updated: 2026/12/11 23:05:31 by mahadout         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "header/push_swap.h"
 
 int	ft_isspace(char str)
@@ -5,7 +17,7 @@ int	ft_isspace(char str)
 	return(str == ' ' || (str >= 9 && str <= 13));
 }
 
-int word_count(char *str)
+int	word_count(char *str)
 {
 	int found;
 	int count;
