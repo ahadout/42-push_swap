@@ -43,8 +43,8 @@ BONUS_FILES		= checker_bonus.c \
 				  stack_moves_bonus.c \
 				  ops_bonus.c \
 				  moves_bonus.c \
-				  get_next_line.c \
-				  get_next_line_utils.c
+				  get_next_line_bonus.c \
+				  get_next_line_utils_bonus.c
 
 OBJ				= $(addprefix $(OBJ_DIR)/, $(SRC_FILES:.c=.o))
 BONUS_OBJ		= $(addprefix $(BONUS_OBJ_DIR)/, $(BONUS_FILES:.c=.o))
