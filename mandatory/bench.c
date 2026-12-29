@@ -6,7 +6,7 @@
 /*   By: mahadout <mahadout@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/12 00:05:29 by mahadout          #+#    #+#             */
-/*   Updated: 2026/12/17 23:45:38 by mahadout         ###   ########.fr       */
+/*   Updated: 2026/12/29 19:42:09 by mahadout         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -64,7 +64,7 @@ void	print_bench(t_ps *ps)
 	print_disorder(ps->disorder);
 	ft_putstr_fd("\n", 2);
 	print_strategy(ps);
-	ft_putstr_fd("[bench] total_ops: ", ps->ops_count);
+	ft_putstr_fd("[bench] total_ops: ", 2);
 	ft_putnbr_fd(ps->ops_count, 2);
 	ft_putstr_fd("\n", 2);
 	print_ops(ps);

@@ -6,7 +6,7 @@
 /*   By: mahadout <mahadout@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/11 23:39:18 by mahadout          #+#    #+#             */
-/*   Updated: 2026/12/18 22:03:00 by mahadout         ###   ########.fr       */
+/*   Updated: 2026/12/29 19:44:06 by mahadout         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,20 @@ void	free_arr(char **arr, int n)
 		i++;
 	}
 	free(arr);
+}
+
+static int	has_empty_arg(int ac, char **av)
+{
+	int	i;
+
+	i = 1;
+	while (i < ac)
+	{
+		if (word_count(av[i]) == 0)
+			return (1);
+		i++;
+	}
+	return (0);
 }
 
 int	add_words(char *arg, char **list, int *k)
@@ -54,6 +68,8 @@ char	**get_inputs(int ac, char **av, int *new_ac)
 	int		i;
 	int		k;
 
+	if (has_empty_arg(ac, av))
+		return (NULL);
 	list = malloc(sizeof(char *) * (inputs_count(ac, av) + 1));
 	if (!list)
 		return (NULL);
